@@ -1,0 +1,18 @@
+{
+  "_instructions": "Fill in service details below to display the Service & Gathering card. Leave date and venue blank to keep the card hidden.",
+  "heading": "Celebration of Life",
+  "date": "",
+  "time": "",
+  "venue": "",
+  "address": "",
+  "mapUrl": "",
+  "livestreamUrl": "",
+  "livestreamLabel": "Join via Livestream",
+  "notes": "",
+  "memorialDonations": {
+    "heading": "In Lieu of Flowers",
+    "text": "",
+    "url": "",
+    "linkLabel": ""
+  }
+}

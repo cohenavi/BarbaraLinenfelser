@@ -1,0 +1,4 @@
+{
+  "_instructions": "Add optional photo captions keyed by filename in ./Photos/ (e.g., \"florida-1998.jpg\"). Photos without an entry here display cleanly with no filename clutter.",
+  "photos": {}
+}

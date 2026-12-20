@@ -1,0 +1,5 @@
+{
+  "_instructions": "Set formEndpoint to any static form handler URL (e.g., Formspree, Web3Forms, Basin, or a custom endpoint) to receive guestbook submissions directly. Curated family memories can also be added to the entries array below.",
+  "formEndpoint": "",
+  "entries": []
+}
