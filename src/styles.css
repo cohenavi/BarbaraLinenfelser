@@ -655,7 +655,10 @@ a {
 }
 
 .photo-card--solo {
-  grid-column: 2 / span 4;
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
 }
 
 .photo-card__trigger {
@@ -724,6 +727,125 @@ a {
   font-size: 19px;
   line-height: 1.65;
   color: var(--text-on-dark-muted);
+}
+
+/* ==========================================================================
+   Discreet Private Photos Gate (Inside Dark Photo Archive Band)
+   ========================================================================== */
+
+.private-archive {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-cinema);
+}
+
+.private-archive__trigger-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.private-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background-color: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text-on-dark-muted);
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.private-trigger-btn:hover {
+  color: var(--text-on-dark);
+  border-color: var(--border-cinema);
+  background-color: var(--bg-cinema-elevated);
+}
+
+.private-unlock-panel {
+  max-width: 480px;
+  margin-top: var(--space-4);
+  margin-left: auto;
+  padding: var(--space-6);
+  background-color: var(--bg-cinema-elevated);
+  border: 1px solid var(--border-cinema);
+  border-radius: 10px;
+}
+
+.private-unlock-form__label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-on-dark);
+}
+
+.private-unlock-form__hint {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-on-dark-muted);
+}
+
+.private-unlock-form__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form-input--dark {
+  background-color: var(--bg-cinema);
+  border-color: var(--border-cinema);
+  color: var(--text-on-dark);
+}
+
+.form-input--dark:hover {
+  border-color: var(--accent-taupe);
+}
+
+.private-unlock-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.private-unlock-form__error {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: #D79A8F;
+}
+
+.private-archive__revealed {
+  margin-top: var(--space-2);
+}
+
+.private-archive__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.private-archive__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-on-dark);
 }
 
 /* ==========================================================================
@@ -799,7 +921,16 @@ a {
   padding-block: var(--space-4);
 }
 
+.lightbox__nav-btn--prev {
+  grid-column: 1;
+}
+
+.lightbox__nav-btn--next {
+  grid-column: 3;
+}
+
 .lightbox__figure {
+  grid-column: 2;
   margin: 0;
   height: 100%;
   display: flex;
@@ -1625,6 +1756,10 @@ a {
     position: relative;
   }
 
+  .lightbox__figure {
+    grid-column: 1;
+  }
+
   .lightbox__nav-btn {
     position: absolute;
     top: 50%;
@@ -1642,6 +1777,11 @@ a {
 
   .lightbox__image {
     max-height: calc(100svh - 210px);
+  }
+
+  .private-unlock-panel {
+    max-width: 100%;
+    margin-left: 0;
   }
 }
 

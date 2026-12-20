@@ -151,6 +151,82 @@
             </p>
             <a class="btn btn--ghost-dark" href="#memories">Share a Memory Below</a>
           </div>
+
+          <!-- Discreet Family Private Photos Gate -->
+          <div class="private-archive" id="private-archive">
+            <div class="private-archive__trigger-row" id="private-archive-trigger-row">
+              <button
+                type="button"
+                class="private-trigger-btn"
+                id="private-photos-toggle"
+                aria-expanded="false"
+                aria-controls="private-photos-panel"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+                <span>Private Photos</span>
+              </button>
+            </div>
+
+            <div class="private-unlock-panel" id="private-photos-panel" hidden>
+              <form class="private-unlock-form" id="private-photos-form" novalidate>
+                <label class="private-unlock-form__label" for="private-photos-input">
+                  Family Password
+                </label>
+                <p class="private-unlock-form__hint">
+                  Enter the family password to view private photographs.
+                </p>
+                <div class="private-unlock-form__row">
+                  <input
+                    class="form-input form-input--dark"
+                    type="password"
+                    id="private-photos-input"
+                    name="password"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    autocorrect="off"
+                    spellcheck="false"
+                    required
+                  />
+                  <div class="private-unlock-form__actions">
+                    <button type="submit" class="btn btn--on-dark" id="private-photos-submit">
+                      Unlock
+                    </button>
+                    <button type="button" class="btn btn--ghost-dark" id="private-photos-cancel">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+                <p class="private-unlock-form__error" id="private-photos-error" role="alert" hidden></p>
+              </form>
+            </div>
+
+            <div class="private-archive__revealed" id="private-photos-section" hidden>
+              <div class="private-archive__header">
+                <div>
+                  <p class="eyebrow eyebrow--on-dark">Private Collection</p>
+                  <h3 class="private-archive__title">Private Family Photos</h3>
+                </div>
+                <button type="button" class="private-trigger-btn" id="private-photos-lock">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                  <span>Hide Private Photos</span>
+                </button>
+              </div>
+
+              <div class="photo-grid" id="private-photo-grid" aria-live="polite"></div>
+
+              <div class="gallery-quiet-note" id="private-gallery-empty-note" hidden>
+                <p class="gallery-quiet-note__text">
+                  The private collection is unlocked. Private family photographs will appear here once added.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
