@@ -270,6 +270,9 @@ export function initGuestbook() {
     statusEl.classList.toggle('form-status--error', isError);
   }
 
+  const formLoadedAt = Date.now();
+  const MIN_SUBMIT_MS = 10000;
+
   renderFeed();
 
   form.addEventListener('submit', async (event) => {
@@ -281,6 +284,10 @@ export function initGuestbook() {
     const honeypotInput = document.getElementById('memory-website');
 
     if (honeypotInput && honeypotInput.value.trim()) {
+      return;
+    }
+
+    if (Date.now() - formLoadedAt < MIN_SUBMIT_MS) {
       return;
     }
 
