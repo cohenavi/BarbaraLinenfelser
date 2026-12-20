@@ -660,6 +660,14 @@ a {
    Band 3: Photo Archive (--bg-cinema, Mixed-Aspect Editorial Grid)
    ========================================================================== */
 
+.gallery-contribute-note {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-on-dark-muted);
+}
+
 .gallery-filters {
   display: flex;
   flex-wrap: wrap;
