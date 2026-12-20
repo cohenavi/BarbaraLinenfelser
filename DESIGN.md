@@ -190,3 +190,18 @@ Follow Runway's "invisible interface" rule: create hierarchy through **band cont
 When instructing your AI coding agent with this file in your project root, use a prompt like:
 
 > Build a funeral remembrance and memorial website following `DESIGN.md`. Alternate between deep warm-charcoal (`#121211`) screening bands for the hero, tribute video theater, and photo lightbox, and warm ivory paper (`#FAF9F5`) reading bands for the life story, service details, and guestbook. Pair Plus Jakarta Sans for headings/labels with Newsreader serif (`19px` body) for all written stories and captions. Include a unified media experience: an editorial mixed-aspect photo gallery with a keyboard-accessible dark lightbox, a featured 16:9 tribute video section with supporting clips, and quiet horizontal audio-waveform player cards (inspired by ElevenLabs, styled in muted taupe/sage) with single-playback coordination and expandable transcripts. Keep all UI chrome restrained, accessible for older relatives, and free of autoplay audio or flashy animations.
+
+---
+
+## 10. Implementation & Configuration Notes
+
+The live site is built with **Vite + Vanilla HTML/CSS/JS** (`base: './'`, `.jfif` asset support) and deployed statically to GitHub Pages via `.github/workflows/deploy-pages.yml` on every push to `main`.
+
+### Config-Driven & Auto-Discovered Content
+- **Verbatim Obituary (`OBITUARY.md`)**: Imported directly at build time so the family's exact wording is rendered without alteration.
+- **Photo Archive (`./Photos/` & `captions.json`)**: Images (`.jpg`, `.jpeg`, `.jfif`, `.png`, `.webp`) in `./Photos/` are auto-loaded via `import.meta.glob`, excluding `Main Photo.*` and `/Photos/private/`. Optional captions, years, people, contributors, and era filter pills are configured in `captions.json` (photos without entries display cleanly with no filename clutter). Solo cards are constrained to `max-width: 520px` and centered.
+- **Discreet Private Photos Gate (`/Photos/private/`)**: A subtle `Private Photos` button (`44px` tap target) sits below a `1px` hairline divider at the bottom of the Photo Archive band. Clicking it opens an inline `#1C1B1A` password panel (`16px` input, visible `Family Password` label, `Unlock`/`Cancel`, `Escape` to dismiss). Passwords are verified client-side against a SHA-256 hash (`wyandotte`, case-insensitive), persisted for the current tab via `sessionStorage`, and can be re-locked at any time with `Hide Private Photos`.
+- **Modular Media (`media.json`) & Service Details (`service.json`)**: The Tribute Video Theater, Audio Waveform Cards, their corresponding header links, and the Service Details card remain hidden until populated.
+- **Adaptive Sticky Header**: The `64px` translucent header dynamically switches `data-theme="dark"` / `"light"` to match the band beneath it, with a `48px` mobile hamburger drawer.
+- **Guestbook Anti-Bot & Fallback (`memories.json`)**: Supports any static `formEndpoint` (or falls back to `localStorage` when blank) and includes a hidden `_gotcha` honeypot field plus a **10-second minimum time-to-submit timer** (`MIN_SUBMIT_MS = 10000`) to silently drop automated bot submissions.
+
