@@ -35,6 +35,21 @@ const PRIVATE_SESSION_KEY = 'barbara_linenfelser_private_photos_unlocked_v1';
 const PRIVATE_PASSWORD_HASH =
   'd78fef9ecf3cd6aaf462955831259ad525e1c90a74ecc7886a73ea446244d87c';
 
+// Switch automatically from compact editorial grid to Carousel viewer above this count
+const CAROUSEL_THRESHOLD = 6;
+const SLIDESHOW_INTERVAL_MS = 5000;
+
+const CHEVRON_LEFT_SVG =
+  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+const CHEVRON_RIGHT_SVG =
+  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+const PLAY_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>';
+const PAUSE_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+const EXPAND_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+
 function getBasename(filePath) {
   const parts = filePath.split('/');
   return parts[parts.length - 1] || '';
@@ -109,8 +124,8 @@ function buildPrivateGalleryItems() {
 }
 
 /**
- * Editorial mixed-aspect pattern for desktop 6-column CSS grid:
- * Alternates 2-column bands (span 3) and 3-column bands (span 2) every 5 photos.
+ * Editorial mixed-aspect pattern for compact galleries (<= 6 photos):
+ * Alternates 2-column bands (span 3) and 3-column bands (span 2).
  */
 function getCardLayoutClass(index, total) {
   if (total === 1) return 'photo-card photo-card--solo';
@@ -126,7 +141,8 @@ function getCardLayoutClass(index, total) {
   return 'photo-card';
 }
 
-function renderPhotoGrid(gridEl, photos, lightbox, triggerIdPrefix) {
+function renderCompactGrid(containerEl, photos, lightbox, triggerIdPrefix) {
+  containerEl.className = 'photo-grid';
   const frag = document.createDocumentFragment();
   photos.forEach((photo, index) => {
     const figure = document.createElement('figure');
@@ -154,7 +170,6 @@ function renderPhotoGrid(gridEl, photos, lightbox, triggerIdPrefix) {
     trigger.addEventListener('click', () => lightbox.open(photos, index, trigger));
     figure.appendChild(trigger);
 
-    // Display clean caption/year ONLY when metadata exists (zero filename clutter)
     if (photo.caption || photo.year) {
       const figcaption = document.createElement('figcaption');
       figcaption.className = 'photo-card__caption';
@@ -177,7 +192,373 @@ function renderPhotoGrid(gridEl, photos, lightbox, triggerIdPrefix) {
     frag.appendChild(figure);
   });
 
-  gridEl.replaceChildren(frag);
+  containerEl.replaceChildren(frag);
+}
+
+/**
+ * Renders a compact, windowed Carousel / Filmstrip carousel for large photo archives
+ * so 200+ photos stay effortless to browse in a single screen without endless vertical scrolling
+ * or loading every image on page load.
+ */
+function renderCarousel(containerEl, photos, lightbox, idPrefix) {
+  if (typeof containerEl._cleanupCarousel === 'function') {
+    containerEl._cleanupCarousel();
+    containerEl._cleanupCarousel = null;
+  }
+
+  containerEl.className = 'photo-carousel-wrap';
+
+  let currentIndex = 0;
+  let slideshowTimer = null;
+  let touchStartX = null;
+  const preloadedUrls = new Set();
+
+  const root = document.createElement('div');
+  root.className = 'carousel';
+  root.id = `${idPrefix}-carousel`;
+  root.setAttribute('role', 'region');
+  root.setAttribute('aria-roledescription', 'carousel');
+  root.setAttribute('aria-label', 'Family photograph archive');
+  root.tabIndex = 0;
+
+  // Stage: Prev Arrow | Left Peek | Main Active Photo | Right Peek | Next Arrow
+  const stage = document.createElement('div');
+  stage.className = 'carousel__stage';
+
+  const prevArrow = document.createElement('button');
+  prevArrow.type = 'button';
+  prevArrow.className = 'carousel__arrow carousel__arrow--prev';
+  prevArrow.id = `${idPrefix}-prev`;
+  prevArrow.setAttribute('aria-label', 'Previous photograph');
+  prevArrow.innerHTML = CHEVRON_LEFT_SVG;
+
+  const track = document.createElement('div');
+  track.className = 'carousel__track';
+
+  const prevPeekBtn = document.createElement('button');
+  prevPeekBtn.type = 'button';
+  prevPeekBtn.className = 'carousel__peek carousel__peek--prev';
+  prevPeekBtn.setAttribute('aria-label', 'View previous photograph');
+  const prevPeekImg = document.createElement('img');
+  prevPeekImg.className = 'carousel__peek-img';
+  prevPeekImg.alt = '';
+  prevPeekImg.decoding = 'async';
+  prevPeekBtn.appendChild(prevPeekImg);
+
+  const mainBtn = document.createElement('button');
+  mainBtn.type = 'button';
+  mainBtn.className = 'carousel__main';
+  mainBtn.id = `${idPrefix}-active-trigger`;
+  const mainImg = document.createElement('img');
+  mainImg.className = 'carousel__main-img';
+  mainImg.decoding = 'async';
+  mainBtn.appendChild(mainImg);
+
+  const nextPeekBtn = document.createElement('button');
+  nextPeekBtn.type = 'button';
+  nextPeekBtn.className = 'carousel__peek carousel__peek--next';
+  nextPeekBtn.setAttribute('aria-label', 'View next photograph');
+  const nextPeekImg = document.createElement('img');
+  nextPeekImg.className = 'carousel__peek-img';
+  nextPeekImg.alt = '';
+  nextPeekImg.decoding = 'async';
+  nextPeekBtn.appendChild(nextPeekImg);
+
+  track.append(prevPeekBtn, mainBtn, nextPeekBtn);
+
+  const nextArrow = document.createElement('button');
+  nextArrow.type = 'button';
+  nextArrow.className = 'carousel__arrow carousel__arrow--next';
+  nextArrow.id = `${idPrefix}-next`;
+  nextArrow.setAttribute('aria-label', 'Next photograph');
+  nextArrow.innerHTML = CHEVRON_RIGHT_SVG;
+
+  stage.append(prevArrow, track, nextArrow);
+
+  // Caption, Counter & Controls Bar
+  const bar = document.createElement('div');
+  bar.className = 'carousel__bar';
+
+  const captionWrap = document.createElement('div');
+  captionWrap.className = 'carousel__caption-wrap';
+
+  const captionText = document.createElement('p');
+  captionText.className = 'carousel__caption';
+  captionText.hidden = true;
+
+  const captionHint = document.createElement('p');
+  captionHint.className = 'carousel__hint';
+  captionHint.textContent = 'Click photograph to view full screen';
+
+  captionWrap.append(captionText, captionHint);
+
+  const controls = document.createElement('div');
+  controls.className = 'carousel__controls';
+
+  const counterEl = document.createElement('span');
+  counterEl.className = 'carousel__counter';
+  counterEl.id = `${idPrefix}-counter`;
+  counterEl.setAttribute('aria-live', 'polite');
+
+  const slideshowBtn = document.createElement('button');
+  slideshowBtn.type = 'button';
+  slideshowBtn.className = 'carousel__ctrl-btn';
+  slideshowBtn.id = `${idPrefix}-slideshow`;
+  slideshowBtn.setAttribute('aria-pressed', 'false');
+  slideshowBtn.innerHTML = `${PLAY_ICON_SVG}<span>Slideshow</span>`;
+
+  const fullscreenBtn = document.createElement('button');
+  fullscreenBtn.type = 'button';
+  fullscreenBtn.className = 'carousel__ctrl-btn';
+  fullscreenBtn.id = `${idPrefix}-fullscreen`;
+  fullscreenBtn.innerHTML = `${EXPAND_ICON_SVG}<span>Full Screen</span>`;
+
+  controls.append(counterEl, slideshowBtn, fullscreenBtn);
+  bar.append(captionWrap, controls);
+
+  // Windowed Filmstrip (renders only nearby thumbnails so 200+ photos never flood memory/network)
+  const filmstrip = document.createElement('div');
+  filmstrip.className = 'carousel__filmstrip';
+  filmstrip.id = `${idPrefix}-filmstrip`;
+  filmstrip.setAttribute('role', 'group');
+  filmstrip.setAttribute('aria-label', 'Nearby photographs');
+
+  // Range Scrubber for effortless jumping across large archives
+  const scrubber = document.createElement('div');
+  scrubber.className = 'carousel__scrubber';
+
+  const rangeLabel = document.createElement('label');
+  rangeLabel.className = 'sr-only';
+  rangeLabel.htmlFor = `${idPrefix}-range`;
+  rangeLabel.textContent = 'Jump to photograph number';
+
+  const minBound = document.createElement('span');
+  minBound.className = 'carousel__scrubber-bound';
+  minBound.textContent = '1';
+
+  const rangeInput = document.createElement('input');
+  rangeInput.type = 'range';
+  rangeInput.className = 'carousel__range';
+  rangeInput.id = `${idPrefix}-range`;
+  rangeInput.min = '1';
+  rangeInput.max = String(photos.length);
+  rangeInput.value = '1';
+
+  const maxBound = document.createElement('span');
+  maxBound.className = 'carousel__scrubber-bound';
+  maxBound.textContent = String(photos.length);
+
+  scrubber.append(rangeLabel, minBound, rangeInput, maxBound);
+
+  root.append(stage, bar, filmstrip, scrubber);
+  containerEl.replaceChildren(root);
+
+  function wrapIndex(idx) {
+    return (idx + photos.length) % photos.length;
+  }
+
+  function preloadNeighbor(idx) {
+    const url = photos[wrapIndex(idx)]?.url;
+    if (!url || preloadedUrls.has(url)) return;
+    preloadedUrls.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  }
+
+  function getWindowSize() {
+    if (window.innerWidth < 768) return 5;
+    if (window.innerWidth < 1024) return 7;
+    return 9;
+  }
+
+  function stopSlideshow() {
+    if (slideshowTimer !== null) {
+      window.clearInterval(slideshowTimer);
+      slideshowTimer = null;
+    }
+    slideshowBtn.setAttribute('aria-pressed', 'false');
+    slideshowBtn.innerHTML = `${PLAY_ICON_SVG}<span>Slideshow</span>`;
+  }
+
+  function startSlideshow() {
+    if (slideshowTimer !== null || photos.length <= 1) return;
+    slideshowBtn.setAttribute('aria-pressed', 'true');
+    slideshowBtn.innerHTML = `${PAUSE_ICON_SVG}<span>Pause</span>`;
+    slideshowTimer = window.setInterval(() => {
+      goTo(currentIndex + 1, { keepSlideshow: true });
+    }, SLIDESHOW_INTERVAL_MS);
+  }
+
+  function renderFilmstrip() {
+    const windowSize = Math.min(getWindowSize(), photos.length);
+    const half = Math.floor(windowSize / 2);
+    let start = currentIndex - half;
+    if (start < 0) start = 0;
+    if (start + windowSize > photos.length) {
+      start = Math.max(0, photos.length - windowSize);
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let i = start; i < start + windowSize; i += 1) {
+      const item = photos[i];
+      const thumbBtn = document.createElement('button');
+      thumbBtn.type = 'button';
+      thumbBtn.className = 'carousel__thumb';
+      if (i === currentIndex) {
+        thumbBtn.classList.add('is-active');
+        thumbBtn.setAttribute('aria-current', 'true');
+      }
+      thumbBtn.setAttribute('aria-label', `Jump to photograph ${i + 1} of ${photos.length}`);
+
+      const thumbImg = document.createElement('img');
+      thumbImg.className = 'carousel__thumb-img';
+      thumbImg.src = item.url;
+      thumbImg.alt = '';
+      thumbImg.loading = 'lazy';
+      thumbImg.decoding = 'async';
+
+      thumbBtn.appendChild(thumbImg);
+      const targetIdx = i;
+      thumbBtn.addEventListener('click', () => goTo(targetIdx));
+      frag.appendChild(thumbBtn);
+    }
+
+    filmstrip.replaceChildren(frag);
+  }
+
+  function goTo(index, { keepSlideshow = false } = {}) {
+    if (!keepSlideshow) stopSlideshow();
+    currentIndex = wrapIndex(index);
+
+    const active = photos[currentIndex];
+    const prev = photos[wrapIndex(currentIndex - 1)];
+    const next = photos[wrapIndex(currentIndex + 1)];
+
+    mainImg.src = active.url;
+    mainImg.alt = active.alt;
+    mainBtn.setAttribute(
+      'aria-label',
+      active.caption
+        ? `View photograph full screen: ${active.caption}`
+        : `View photograph ${currentIndex + 1} of ${photos.length} full screen`
+    );
+
+    prevPeekImg.src = prev.url;
+    nextPeekImg.src = next.url;
+
+    const captionParts = [active.caption, active.year].filter(Boolean);
+    if (captionParts.length > 0) {
+      captionText.textContent = captionParts.join(' · ');
+      captionText.hidden = false;
+      captionHint.hidden = true;
+    } else {
+      captionText.textContent = '';
+      captionText.hidden = true;
+      captionHint.hidden = false;
+    }
+
+    counterEl.textContent = `${currentIndex + 1} / ${photos.length}`;
+    rangeInput.value = String(currentIndex + 1);
+    rangeInput.setAttribute('aria-valuetext', `Photograph ${currentIndex + 1} of ${photos.length}`);
+
+    renderFilmstrip();
+
+    // Warm adjacent cache entries quietly for instant carousel turns
+    preloadNeighbor(currentIndex + 1);
+    preloadNeighbor(currentIndex + 2);
+    preloadNeighbor(currentIndex - 1);
+  }
+
+  function openCurrentInLightbox(triggerEl) {
+    stopSlideshow();
+    lightbox.open(photos, currentIndex, triggerEl, (newIdx) => {
+      goTo(newIdx);
+    });
+  }
+
+  prevArrow.addEventListener('click', () => goTo(currentIndex - 1));
+  nextArrow.addEventListener('click', () => goTo(currentIndex + 1));
+  prevPeekBtn.addEventListener('click', () => goTo(currentIndex - 1));
+  nextPeekBtn.addEventListener('click', () => goTo(currentIndex + 1));
+  mainBtn.addEventListener('click', () => openCurrentInLightbox(mainBtn));
+  fullscreenBtn.addEventListener('click', () => openCurrentInLightbox(fullscreenBtn));
+
+  slideshowBtn.addEventListener('click', () => {
+    if (slideshowTimer !== null) {
+      stopSlideshow();
+    } else {
+      startSlideshow();
+    }
+  });
+
+  rangeInput.addEventListener('input', () => {
+    const val = Number(rangeInput.value) - 1;
+    if (Number.isFinite(val)) goTo(val);
+  });
+
+  root.addEventListener('keydown', (event) => {
+    if (event.target === rangeInput) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goTo(currentIndex - 1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goTo(currentIndex + 1);
+    }
+  });
+
+  stage.addEventListener(
+    'touchstart',
+    (event) => {
+      if (event.touches.length === 1) {
+        touchStartX = event.touches[0].clientX;
+      }
+    },
+    { passive: true }
+  );
+
+  stage.addEventListener(
+    'touchend',
+    (event) => {
+      if (touchStartX === null || event.changedTouches.length !== 1) return;
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 44) {
+        goTo(dx > 0 ? currentIndex - 1 : currentIndex + 1);
+      }
+    },
+    { passive: true }
+  );
+
+  let lastWindowSize = getWindowSize();
+  const onResize = () => {
+    const nextSize = getWindowSize();
+    if (nextSize !== lastWindowSize) {
+      lastWindowSize = nextSize;
+      renderFilmstrip();
+    }
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+
+  containerEl._cleanupCarousel = () => {
+    stopSlideshow();
+    window.removeEventListener('resize', onResize);
+  };
+
+  goTo(0);
+}
+
+function renderGalleryCollection(containerEl, photos, lightbox, idPrefix) {
+  if (photos.length > CAROUSEL_THRESHOLD) {
+    renderCarousel(containerEl, photos, lightbox, idPrefix);
+  } else {
+    if (typeof containerEl._cleanupCarousel === 'function') {
+      containerEl._cleanupCarousel();
+      containerEl._cleanupCarousel = null;
+    }
+    renderCompactGrid(containerEl, photos, lightbox, `${idPrefix}-trigger`);
+  }
 }
 
 /**
@@ -328,7 +709,7 @@ function initPrivateArchive(lightbox) {
     } else {
       if (emptyNote) emptyNote.hidden = true;
       privateGrid.hidden = false;
-      renderPhotoGrid(privateGrid, privatePhotos, lightbox, 'private-gallery-trigger');
+      renderGalleryCollection(privateGrid, privatePhotos, lightbox, 'private-gallery');
     }
   }
 
@@ -337,6 +718,10 @@ function initPrivateArchive(lightbox) {
       window.sessionStorage.removeItem(PRIVATE_SESSION_KEY);
     } catch {
       // Ignore sessionStorage restrictions
+    }
+    if (typeof privateGrid._cleanupCarousel === 'function') {
+      privateGrid._cleanupCarousel();
+      privateGrid._cleanupCarousel = null;
     }
     lightbox.close();
     revealedSection.hidden = true;
@@ -386,7 +771,7 @@ function initPrivateArchive(lightbox) {
       // Ignore sessionStorage restrictions
     }
 
-    await revealPrivatePhotos();
+    revealPrivatePhotos();
   });
 
   if (lockBtn) {
@@ -447,7 +832,7 @@ export function initHeroAndGallery() {
               visiblePhotos =
                 cat === 'All' ? [...allPhotos] : allPhotos.filter((p) => p.era === cat);
               renderFilters();
-              renderPhotoGrid(gridEl, visiblePhotos, lightbox, 'gallery-trigger');
+              renderGalleryCollection(gridEl, visiblePhotos, lightbox, 'gallery');
             });
             frag.appendChild(btn);
           });
@@ -457,7 +842,7 @@ export function initHeroAndGallery() {
         renderFilters();
       }
 
-      renderPhotoGrid(gridEl, visiblePhotos, lightbox, 'gallery-trigger');
+      renderGalleryCollection(gridEl, visiblePhotos, lightbox, 'gallery');
     }
   }
 
@@ -478,6 +863,7 @@ function createLightbox() {
   let activePhotos = [];
   let currentIndex = 0;
   let lastFocusedEl = null;
+  let onIndexChangeCb = null;
   let touchStartX = null;
 
   function renderSlide() {
@@ -512,13 +898,18 @@ function createLightbox() {
         captionMetaEl.hidden = metaParts.length === 0;
       }
     }
+
+    if (typeof onIndexChangeCb === 'function') {
+      onIndexChangeCb(currentIndex);
+    }
   }
 
-  function open(photos, index, triggerEl) {
+  function open(photos, index, triggerEl, onIndexChange = null) {
     if (!modal || !Array.isArray(photos) || photos.length === 0) return;
     mediaManager.pauseAll();
     activePhotos = photos;
     lastFocusedEl = triggerEl || document.activeElement;
+    onIndexChangeCb = onIndexChange;
     currentIndex = index;
     renderSlide();
 
@@ -535,6 +926,7 @@ function createLightbox() {
     modal.classList.remove('is-open');
     modal.hidden = true;
     document.body.style.overflow = '';
+    onIndexChangeCb = null;
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
       lastFocusedEl.focus();
     }
