@@ -56,7 +56,10 @@ export function initServiceDetails() {
   const hasEvents = events.length > 0;
   const hasLivestream = isNonEmpty(serviceConfig?.livestreamUrl);
   const hasNotes = isNonEmpty(serviceConfig?.notes);
-  const hasDonations = isNonEmpty(donations.text) || isNonEmpty(donations.url);
+  const hasDonations =
+    isNonEmpty(donations.text) ||
+    isNonEmpty(donations.url) ||
+    isNonEmpty(donations.flowersUrl);
   const showSection = hasEvents || hasDonations || hasLivestream || hasNotes;
 
   section.hidden = !showSection;
@@ -240,26 +243,50 @@ export function initServiceDetails() {
           copyCol.appendChild(textP);
         }
 
-        if (isNonEmpty(donations.url)) {
+        if (isNonEmpty(donations.url) || isNonEmpty(donations.flowersUrl)) {
           const actions = document.createElement('div');
           actions.className = 'support-card__actions';
 
-          const donationBtn = document.createElement('a');
-          donationBtn.className = 'btn btn--primary support-card__btn';
-          donationBtn.id = 'donation-venmo-btn';
-          donationBtn.href = donations.url.trim();
-          donationBtn.target = '_blank';
-          donationBtn.rel = 'noopener noreferrer';
+          const buttonsRow = document.createElement('div');
+          buttonsRow.className = 'support-card__buttons';
 
-          const labelSpan = document.createElement('span');
-          labelSpan.textContent = isNonEmpty(donations.linkLabel)
-            ? donations.linkLabel.trim()
-            : 'Offer Support via Venmo';
-          donationBtn.appendChild(labelSpan);
-          donationBtn.insertAdjacentHTML('beforeend', EXTERNAL_ARROW_SVG);
-          actions.appendChild(donationBtn);
+          if (isNonEmpty(donations.url)) {
+            const donationBtn = document.createElement('a');
+            donationBtn.className = 'btn btn--primary support-card__btn';
+            donationBtn.id = 'donation-venmo-btn';
+            donationBtn.href = donations.url.trim();
+            donationBtn.target = '_blank';
+            donationBtn.rel = 'noopener noreferrer';
 
-          if (isNonEmpty(donations.handle) || isNonEmpty(donations.recipient)) {
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = isNonEmpty(donations.linkLabel)
+              ? donations.linkLabel.trim()
+              : 'Offer Support via Venmo';
+            donationBtn.appendChild(labelSpan);
+            donationBtn.insertAdjacentHTML('beforeend', EXTERNAL_ARROW_SVG);
+            buttonsRow.appendChild(donationBtn);
+          }
+
+          if (isNonEmpty(donations.flowersUrl)) {
+            const flowersBtn = document.createElement('a');
+            flowersBtn.className = 'btn btn--oat support-card__btn';
+            flowersBtn.id = 'donation-flowers-btn';
+            flowersBtn.href = donations.flowersUrl.trim();
+            flowersBtn.target = '_blank';
+            flowersBtn.rel = 'noopener noreferrer';
+
+            const flowersLabelSpan = document.createElement('span');
+            flowersLabelSpan.textContent = isNonEmpty(donations.flowersLabel)
+              ? donations.flowersLabel.trim()
+              : 'Send Flowers';
+            flowersBtn.appendChild(flowersLabelSpan);
+            flowersBtn.insertAdjacentHTML('beforeend', EXTERNAL_ARROW_SVG);
+            buttonsRow.appendChild(flowersBtn);
+          }
+
+          actions.appendChild(buttonsRow);
+
+          if (isNonEmpty(donations.url) && (isNonEmpty(donations.handle) || isNonEmpty(donations.recipient))) {
             const metaP = document.createElement('p');
             metaP.className = 'support-card__meta';
             const parts = ['Venmo'];

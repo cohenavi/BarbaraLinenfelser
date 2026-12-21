@@ -1447,9 +1447,16 @@ a {
 
 .support-card__actions {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.support-card__buttons {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-3);
 }
 
 .support-card__meta {
@@ -1973,9 +1980,12 @@ a.support-qr__frame:hover {
   }
 
   .support-card__actions {
+    align-items: stretch;
+  }
+
+  .support-card__buttons {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-3);
   }
 
   .support-card__btn {
