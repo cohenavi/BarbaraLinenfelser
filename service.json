@@ -41,9 +41,13 @@
   "livestreamLabel": "Join via Livestream",
   "notes": "",
   "memorialDonations": {
-    "heading": "In Lieu of Flowers",
-    "text": "",
-    "url": "",
-    "linkLabel": ""
+    "eyebrow": "Memorial Support",
+    "heading": "Supporting Barbara’s Family",
+    "text": "For those who have kindly asked how they might help during this time, any contribution is deeply appreciated. All proceeds will go directly toward Barbara’s funeral arrangements and supporting her family.",
+    "url": "https://venmo.com/u/thekatiecohen",
+    "linkLabel": "Offer Support via Venmo",
+    "handle": "@thekatiecohen",
+    "recipient": "Katie Cohen",
+    "qrCaption": "Scan with your phone’s camera"
   }
 }
