@@ -1,11 +1,42 @@
 {
-  "_instructions": "Fill in service details below to display the Service & Gathering card. Leave date and venue blank to keep the card hidden.",
-  "heading": "Celebration of Life",
-  "date": "",
-  "time": "",
-  "venue": "",
-  "address": "",
-  "mapUrl": "",
+  "_instructions": "Edit service events below. Leave events empty (and date/venue blank) to hide the Services section automatically.",
+  "eyebrow": "Services & Gathering",
+  "heading": "Service Arrangements",
+  "events": [
+    {
+      "name": "Visitation",
+      "date": "Wednesday, December 23, 2026",
+      "time": "11:00 AM – 1:30 PM",
+      "venue": "Molnar Funeral Homes – Thon Location",
+      "addressLines": [
+        "2760 Biddle Avenue",
+        "Wyandotte, Michigan"
+      ],
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=42.2055731%2C-83.1488136"
+    },
+    {
+      "name": "Service",
+      "date": "Wednesday, December 23, 2026",
+      "time": "1:30 PM",
+      "venue": "Molnar Funeral Homes – Thon Location",
+      "addressLines": [
+        "2760 Biddle Avenue",
+        "Wyandotte, Michigan"
+      ],
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=42.2055731%2C-83.1488136"
+    },
+    {
+      "name": "Interment",
+      "date": "",
+      "time": "",
+      "venue": "Michigan Memorial Park",
+      "addressLines": [
+        "32163 W. Huron River Drive",
+        "Flat Rock, Michigan"
+      ],
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=42.1218081%2C-83.3382256"
+    }
+  ],
   "livestreamUrl": "",
   "livestreamLabel": "Join via Livestream",
   "notes": "",

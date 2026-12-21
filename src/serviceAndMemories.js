@@ -7,147 +7,230 @@ function isNonEmpty(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-/**
- * Renders the optional Service Details card from service.json.
- * Automatically stays hidden if both date and venue are blank.
- */
-export function initServiceDetails() {
-  const section = document.getElementById('service-section');
-  const headingEl = document.getElementById('service-heading');
-  const cardEl = document.getElementById('service-card');
-  if (!section || !cardEl) return;
+const EXTERNAL_ARROW_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>';
 
-  const hasDate = isNonEmpty(serviceConfig?.date);
-  const hasVenue = isNonEmpty(serviceConfig?.venue);
-
-  if (!hasDate && !hasVenue) {
-    section.hidden = true;
-    return;
+function normalizeServiceEvents(config) {
+  if (Array.isArray(config?.events) && config.events.length > 0) {
+    return config.events.filter(
+      (ev) => ev && (isNonEmpty(ev.name) || isNonEmpty(ev.date) || isNonEmpty(ev.venue))
+    );
   }
 
-  section.hidden = false;
+  // Backward compatibility for single-event service.json shape
+  if (isNonEmpty(config?.date) || isNonEmpty(config?.venue)) {
+    return [
+      {
+        name: isNonEmpty(config.heading) ? config.heading.trim() : 'Service',
+        date: config.date || '',
+        time: config.time || '',
+        venue: config.venue || '',
+        addressLines: isNonEmpty(config.address) ? [config.address.trim()] : [],
+        mapUrl: config.mapUrl || '',
+      },
+    ];
+  }
 
-  if (headingEl && isNonEmpty(serviceConfig.heading)) {
+  return [];
+}
+
+/**
+ * Renders the Services & Gathering band from service.json directly after the Obituary.
+ * Automatically stays hidden if no events are configured.
+ */
+export function initServiceDetails() {
+  const section = document.getElementById('services');
+  const eyebrowEl = document.getElementById('service-eyebrow');
+  const headingEl = document.getElementById('service-heading');
+  const eventsEl = document.getElementById('service-events');
+  const extrasEl = document.getElementById('service-extras');
+  const navItem = document.getElementById('nav-item-services');
+  const mobileNavItem = document.getElementById('mobile-nav-item-services');
+
+  if (!section || !eventsEl) return;
+
+  const events = normalizeServiceEvents(serviceConfig);
+  const hasEvents = events.length > 0;
+
+  section.hidden = !hasEvents;
+  if (navItem) navItem.hidden = !hasEvents;
+  if (mobileNavItem) mobileNavItem.hidden = !hasEvents;
+
+  if (!hasEvents) return;
+
+  if (eyebrowEl && isNonEmpty(serviceConfig?.eyebrow)) {
+    eyebrowEl.textContent = serviceConfig.eyebrow.trim();
+  }
+  if (headingEl && isNonEmpty(serviceConfig?.heading)) {
     headingEl.textContent = serviceConfig.heading.trim();
   }
 
-  // Update header nav text cleanly when service details are published
-  const navMemories = document.getElementById('nav-link-memories');
-  if (navMemories) navMemories.textContent = 'Memories & Service';
+  const eventsFrag = document.createDocumentFragment();
 
-  const frag = document.createDocumentFragment();
+  events.forEach((ev, index) => {
+    const card = document.createElement('article');
+    card.className = 'service-event-card';
+    card.id = `service-event-${index + 1}`;
 
-  // Left Column: Date, Time, Venue & Address
-  const logisticsCol = document.createElement('div');
+    const title = document.createElement('h3');
+    title.className = 'service-event-card__title';
+    title.textContent = isNonEmpty(ev.name) ? ev.name.trim() : 'Service';
+    card.appendChild(title);
 
-  const whenLabel = document.createElement('p');
-  whenLabel.className = 'service-card__group-label';
-  whenLabel.textContent = 'When & Where';
-  logisticsCol.appendChild(whenLabel);
+    const hasTime = isNonEmpty(ev.time);
+    const hasDate = isNonEmpty(ev.date);
+    if (hasTime || hasDate) {
+      const schedule = document.createElement('div');
+      schedule.className = 'service-event-card__schedule';
 
-  if (hasDate) {
-    const dateP = document.createElement('p');
-    dateP.className = 'service-card__primary';
-    dateP.textContent = isNonEmpty(serviceConfig.time)
-      ? `${serviceConfig.date.trim()} · ${serviceConfig.time.trim()}`
-      : serviceConfig.date.trim();
-    logisticsCol.appendChild(dateP);
-  }
-
-  if (hasVenue) {
-    const venueP = document.createElement('p');
-    venueP.className = 'service-card__detail';
-    venueP.textContent = serviceConfig.venue.trim();
-    logisticsCol.appendChild(venueP);
-  }
-
-  if (isNonEmpty(serviceConfig.address)) {
-    const addressP = document.createElement('p');
-    addressP.className = 'service-card__detail';
-    addressP.textContent = serviceConfig.address.trim();
-    logisticsCol.appendChild(addressP);
-  }
-
-  const actionsDiv = document.createElement('div');
-  actionsDiv.className = 'service-card__actions';
-
-  if (isNonEmpty(serviceConfig.mapUrl)) {
-    const mapLink = document.createElement('a');
-    mapLink.className = 'quiet-link service-card__link';
-    mapLink.href = serviceConfig.mapUrl.trim();
-    mapLink.target = '_blank';
-    mapLink.rel = 'noopener noreferrer';
-    mapLink.textContent = 'View Directions';
-    actionsDiv.appendChild(mapLink);
-  }
-
-  if (isNonEmpty(serviceConfig.livestreamUrl)) {
-    const streamLink = document.createElement('a');
-    streamLink.className = 'quiet-link service-card__link';
-    streamLink.href = serviceConfig.livestreamUrl.trim();
-    streamLink.target = '_blank';
-    streamLink.rel = 'noopener noreferrer';
-    streamLink.textContent = isNonEmpty(serviceConfig.livestreamLabel)
-      ? serviceConfig.livestreamLabel.trim()
-      : 'Join via Livestream';
-    actionsDiv.appendChild(streamLink);
-  }
-
-  if (actionsDiv.childElementCount > 0) {
-    logisticsCol.appendChild(actionsDiv);
-  }
-
-  frag.appendChild(logisticsCol);
-
-  // Right Column: Notes & Memorial Donations
-  const notesCol = document.createElement('div');
-  const donations = serviceConfig.memorialDonations || {};
-  const hasNotes = isNonEmpty(serviceConfig.notes);
-  const hasDonations = isNonEmpty(donations.text);
-
-  if (hasDonations || hasNotes) {
-    if (hasNotes) {
-      const notesLabel = document.createElement('p');
-      notesLabel.className = 'service-card__group-label';
-      notesLabel.textContent = 'Gathering Notes';
-      notesCol.appendChild(notesLabel);
-
-      const notesP = document.createElement('p');
-      notesP.className = 'service-card__detail';
-      notesP.textContent = serviceConfig.notes.trim();
-      notesCol.appendChild(notesP);
-    }
-
-    if (hasDonations) {
-      const donationLabel = document.createElement('p');
-      donationLabel.className = 'service-card__group-label';
-      donationLabel.textContent = isNonEmpty(donations.heading)
-        ? donations.heading.trim()
-        : 'In Lieu of Flowers';
-      notesCol.appendChild(donationLabel);
-
-      const donationP = document.createElement('p');
-      donationP.className = 'service-card__detail';
-      donationP.textContent = donations.text.trim();
-      notesCol.appendChild(donationP);
-
-      if (isNonEmpty(donations.url)) {
-        const donationLink = document.createElement('a');
-        donationLink.className = 'quiet-link service-card__link';
-        donationLink.href = donations.url.trim();
-        donationLink.target = '_blank';
-        donationLink.rel = 'noopener noreferrer';
-        donationLink.textContent = isNonEmpty(donations.linkLabel)
-          ? donations.linkLabel.trim()
-          : 'Make a Memorial Gift';
-        notesCol.appendChild(donationLink);
+      if (hasTime) {
+        const timeP = document.createElement('p');
+        timeP.className = 'service-event-card__time';
+        timeP.textContent = ev.time.trim();
+        schedule.appendChild(timeP);
       }
+
+      if (hasDate) {
+        const dateP = document.createElement('p');
+        dateP.className = 'service-event-card__date';
+        dateP.textContent = ev.date.trim();
+        schedule.appendChild(dateP);
+      }
+
+      card.appendChild(schedule);
     }
 
-    frag.appendChild(notesCol);
-  }
+    const divider = document.createElement('hr');
+    divider.className = 'hairline hairline--light service-event-card__divider';
+    card.appendChild(divider);
 
-  cardEl.replaceChildren(frag);
+    const location = document.createElement('div');
+    location.className = 'service-event-card__location';
+
+    if (isNonEmpty(ev.venue)) {
+      const venueP = document.createElement('p');
+      venueP.className = 'service-event-card__venue';
+      venueP.textContent = ev.venue.trim();
+      location.appendChild(venueP);
+    }
+
+    const lines = Array.isArray(ev.addressLines)
+      ? ev.addressLines.filter(isNonEmpty)
+      : isNonEmpty(ev.address)
+        ? [ev.address.trim()]
+        : [];
+
+    if (lines.length > 0) {
+      const address = document.createElement('address');
+      address.className = 'service-event-card__address';
+      lines.forEach((line, lineIdx) => {
+        if (lineIdx > 0) address.appendChild(document.createElement('br'));
+        address.appendChild(document.createTextNode(line.trim()));
+      });
+      location.appendChild(address);
+    }
+
+    card.appendChild(location);
+
+    if (isNonEmpty(ev.mapUrl)) {
+      const footer = document.createElement('div');
+      footer.className = 'service-event-card__footer';
+
+      const mapLink = document.createElement('a');
+      mapLink.className = 'quiet-link service-event-card__map-link';
+      mapLink.href = ev.mapUrl.trim();
+      mapLink.target = '_blank';
+      mapLink.rel = 'noopener noreferrer';
+      mapLink.setAttribute(
+        'aria-label',
+        `View map and directions for ${ev.name || 'service'} at ${ev.venue || 'venue'}`
+      );
+      mapLink.innerHTML = `<span>View Map &amp; Directions</span>${EXTERNAL_ARROW_SVG}`;
+
+      footer.appendChild(mapLink);
+      card.appendChild(footer);
+    }
+
+    eventsFrag.appendChild(card);
+  });
+
+  eventsEl.replaceChildren(eventsFrag);
+
+  // Optional livestream, gathering notes, or memorial donations beneath the event cards
+  if (extrasEl) {
+    const donations = serviceConfig?.memorialDonations || {};
+    const hasLivestream = isNonEmpty(serviceConfig?.livestreamUrl);
+    const hasNotes = isNonEmpty(serviceConfig?.notes);
+    const hasDonations = isNonEmpty(donations.text);
+
+    if (!hasLivestream && !hasNotes && !hasDonations) {
+      extrasEl.hidden = true;
+      extrasEl.replaceChildren();
+    } else {
+      extrasEl.hidden = false;
+      const extrasFrag = document.createDocumentFragment();
+
+      if (hasNotes || hasLivestream) {
+        const block = document.createElement('div');
+        const label = document.createElement('p');
+        label.className = 'service-card__group-label';
+        label.textContent = 'Additional Information';
+        block.appendChild(label);
+
+        if (hasNotes) {
+          const notesP = document.createElement('p');
+          notesP.className = 'service-card__detail';
+          notesP.textContent = serviceConfig.notes.trim();
+          block.appendChild(notesP);
+        }
+
+        if (hasLivestream) {
+          const streamLink = document.createElement('a');
+          streamLink.className = 'quiet-link service-card__link';
+          streamLink.href = serviceConfig.livestreamUrl.trim();
+          streamLink.target = '_blank';
+          streamLink.rel = 'noopener noreferrer';
+          streamLink.textContent = isNonEmpty(serviceConfig.livestreamLabel)
+            ? serviceConfig.livestreamLabel.trim()
+            : 'Join via Livestream';
+          block.appendChild(streamLink);
+        }
+
+        extrasFrag.appendChild(block);
+      }
+
+      if (hasDonations) {
+        const block = document.createElement('div');
+        const label = document.createElement('p');
+        label.className = 'service-card__group-label';
+        label.textContent = isNonEmpty(donations.heading)
+          ? donations.heading.trim()
+          : 'In Lieu of Flowers';
+        block.appendChild(label);
+
+        const textP = document.createElement('p');
+        textP.className = 'service-card__detail';
+        textP.textContent = donations.text.trim();
+        block.appendChild(textP);
+
+        if (isNonEmpty(donations.url)) {
+          const donationLink = document.createElement('a');
+          donationLink.className = 'quiet-link service-card__link';
+          donationLink.href = donations.url.trim();
+          donationLink.target = '_blank';
+          donationLink.rel = 'noopener noreferrer';
+          donationLink.textContent = isNonEmpty(donations.linkLabel)
+            ? donations.linkLabel.trim()
+            : 'Make a Memorial Gift';
+          block.appendChild(donationLink);
+        }
+
+        extrasFrag.appendChild(block);
+      }
+
+      extrasEl.replaceChildren(extrasFrag);
+    }
+  }
 }
 
 function readLocalMemories() {

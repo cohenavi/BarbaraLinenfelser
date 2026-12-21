@@ -1280,21 +1280,103 @@ a {
 }
 
 /* ==========================================================================
-   Band 5: Service Details & Shared Memories (--bg-paper)
+   Band 2B & Band 5: Service Arrangements & Shared Memories (--bg-paper)
    ========================================================================== */
 
-.service-section {
-  margin-bottom: var(--space-16);
+.service-events {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: stretch;
 }
 
-.section-divider {
-  margin-top: var(--space-16);
+.service-event-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-8);
+  background-color: var(--bg-paper-soft);
+  border: 1px solid var(--border-paper);
+  border-radius: 12px;
 }
 
-.service-card {
+.service-event-card__title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-ink);
+}
+
+.service-event-card__schedule {
+  margin-bottom: var(--space-4);
+}
+
+.service-event-card__time {
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-ink);
+}
+
+.service-event-card__date {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.service-event-card__divider {
+  margin-bottom: var(--space-4);
+}
+
+.service-event-card__location {
+  margin-bottom: var(--space-4);
+}
+
+.service-event-card__venue {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-ink);
+}
+
+.service-event-card__address {
+  margin: 0;
+  font-style: normal;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.service-event-card__footer {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.service-event-card__map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-ink);
+}
+
+.service-extras {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-8);
+  margin-top: var(--space-6);
   padding: var(--space-8);
   background-color: var(--bg-paper-soft);
   border: 1px solid var(--border-paper);
@@ -1311,28 +1393,12 @@ a {
   color: var(--text-secondary);
 }
 
-.service-card__primary {
-  margin: 0 0 var(--space-1);
-  font-family: var(--font-serif);
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--text-ink);
-}
-
 .service-card__detail {
   margin: 0 0 var(--space-3);
   font-family: var(--font-serif);
   font-size: 18px;
   line-height: 1.6;
   color: var(--text-secondary);
-}
-
-.service-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
 }
 
 .service-card__link {
@@ -1600,6 +1666,11 @@ a {
     margin-inline: auto;
   }
 
+  .service-events {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
   .guestbook-grid {
     grid-template-columns: 1fr;
     gap: var(--space-8);
@@ -1775,7 +1846,20 @@ a {
     font-size: 12px;
   }
 
-  .service-card {
+  .service-events {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .service-event-card {
+    padding: var(--space-6);
+  }
+
+  .service-event-card__title {
+    font-size: 20px;
+  }
+
+  .service-extras {
     grid-template-columns: 1fr;
     padding: var(--space-6);
     gap: var(--space-6);
